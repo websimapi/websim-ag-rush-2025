@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- ...existing content... -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AG Rush 2025</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://esm.sh">
+  <!-- Import Map -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://esm.sh/three@0.160.0",
+      "three/addons/": "https://esm.sh/three@0.160.0/examples/jsm/",
+      "@tensorflow/tfjs-core": "https://esm.sh/@tensorflow/tfjs-core@4.18.0",
+      "@tensorflow/tfjs-converter": "https://esm.sh/@tensorflow/tfjs-converter@4.18.0",
+      "@tensorflow/tfjs-backend-webgl": "https://esm.sh/@tensorflow/tfjs-backend-webgl@4.18.0",
+      "@tensorflow-models/pose-detection": "https://esm.sh/@tensorflow-models/pose-detection@3.6.0"
+    }
+  }
+  </script>
+</head>
+<body>
+  <!-- ...existing content... -->
+  <div id="hud">
+    <div class="logo">AG Rush</div>
+    <div class="stats">
+      <span id="speed">0</span> km/h
+      <span id="lap">Lap 1/3</span>
+      <span id="place">1st</span>
+    </div>
+    <div class="controls">
+      <button id="startCam">Enable Camera</button>
+      <button id="toggleMirror">Mirror: On</button>
+      <button id="toggleMultiplayer">Multiplayer: On</button>
+    </div>
+  </div>
+
+  <video id="camera" playsinline muted></video>
+  <canvas id="poseCanvas"></canvas>
+  <canvas id="game"></canvas>
+
+  <div id="toasts" aria-live="polite"></div>
+
+  <script type="module" src="main.js"></script>
+  <!-- ...existing content... -->
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
+
