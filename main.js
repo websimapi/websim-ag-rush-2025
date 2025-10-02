@@ -4,6 +4,7 @@ import { buildWorld, nearestOnCurve } from './track.js';
 import { initPose, controls as motionControls, setMirrored, poseEnabled } from './motion.js';
 import { initNet, syncPresence, broadcastCollect } from './net.js';
 import { createAI } from './ai.js';
+import { calibratePose, calibrated } from './motion.js';
 
 /* ...existing code... */
 const gameCanvas = document.getElementById('game');
@@ -28,7 +29,7 @@ const opponents = {}; // multiplayer avatars
 const aiOpponent = createAI(curve); scene.add(aiOpponent);
 
 let state = {
-  t: 0.01, speed: 0.001, boost: 0, grinding: false, airborne: false, energy: 0, lap: 1
+  t: 0.0, speed: 0.001, boost: 0, grinding: false, airborne: false, energy: 0, lap: 1
 };
 
 function toast(msg){
@@ -40,8 +41,8 @@ function toast(msg){
 function updatePlayer(dt) {
   // Speed from motion
   const steer = motionControls.steer;
-  const throttle = motionControls.throttle;
-  const boosting = motionControls.boost ? 1 : 0;
+  const throttle = (poseEnabled && !calibrated) ? 0 : motionControls.throttle;
+  const boosting = (poseEnabled && !calibrated) ? 0 : (motionControls.boost ? 1 : 0);
 
   state.speed = THREE.MathUtils.clamp(0.0004 + throttle*0.0016 + state.boost*0.0007, 0.0003, 0.0035);
   state.t += state.speed * dt;
@@ -142,6 +143,13 @@ document.getElementById('startCam').addEventListener('click', async () => {
     enableKeyboardFallback();
   }
 });
+document.getElementById('calibrate').addEventListener('click', async () => {
+  try {
+    if (!poseEnabled) { toast("Enable Camera first"); return; }
+    await calibratePose((m)=>toast(m));
+    toast("Calibration complete — let's race!");
+  } catch(e){ toast("Calibration failed, try again."); }
+});
 document.getElementById('toggleMirror').addEventListener('click', () => {
   const btn = document.getElementById('toggleMirror');
   const on = btn.textContent.includes('On');
@@ -180,4 +188,3 @@ setInterval(()=>{
   };
   syncPresence(payload);
 }, 100);
-

@@ -6,6 +6,9 @@ export const controls = {
   keypoints: null
 };
 
+export let calibrated = false;
+let calib = { torsoTall: 200, torsoCrouch: 100, shoulderTiltNeutral: 0 };
+
 let detector, videoEl, canvasEl, ctx, mirrored = true;
 let lastHipY = null, lastJumpAt = 0;
 
@@ -63,12 +66,13 @@ async function loop() {
 
       // Height normalization (stand vs crouch)
       const torsoLen = Math.hypot(lShoulder.x - lHip.x, lShoulder.y - lHip.y);
-      const heightScore = norm(torsoLen, 80, 220);
-      controls.heightNorm = heightScore;
-      controls.throttle = norm(1 - heightScore, 0.1, 0.9); // bend down -> throttle
+      const tTall = calib.torsoTall, tCrouch = calib.torsoCrouch;
+      controls.heightNorm = norm(torsoLen, tCrouch, tTall);
+      controls.throttle = norm(1 - controls.heightNorm, 0.1, 0.9); // bend down -> throttle
 
-      // Steering via shoulder tilt
-      const tilt = (lShoulder.y - rShoulder.y) / 120;
+      // Steering via shoulder tilt (subtract neutral)
+      const rawTilt = (lShoulder.y - rShoulder.y) / 120;
+      const tilt = rawTilt - (calib.shoulderTiltNeutral || 0);
       controls.steer = Math.max(-1, Math.min(1, tilt));
 
       // Boost if knees are significantly bent (crouch)
@@ -99,3 +103,45 @@ async function loop() {
   requestAnimationFrame(loop);
 }
 
+export async function calibratePose(feedback = ()=>{}) {
+  if (!poseEnabled) throw new Error("Pose not enabled");
+  calibrated = false; feedback("Stand tall...");
+  const tallSamples = [], tiltSamples = [];
+  await new Promise(res=>{
+    const end = performance.now() + 1200;
+    const id = setInterval(()=>{
+      if (controls.keypoints) {
+        const lS = controls.keypoints.find(k=>k.name==="left_shoulder");
+        const rS = controls.keypoints.find(k=>k.name==="right_shoulder");
+        const lH = controls.keypoints.find(k=>k.name==="left_hip");
+        const rH = controls.keypoints.find(k=>k.name==="right_hip");
+        if (lS&&rS&&lH&&rH) {
+          tallSamples.push(Math.hypot(lS.x-lH.x, lS.y-lH.y));
+          tiltSamples.push((lS.y - rS.y)/120);
+        }
+      }
+      if (performance.now()>end){ clearInterval(id); res(); }
+    }, 50);
+  });
+  feedback("Crouch low...");
+  const crouchSamples = [];
+  await new Promise(res=>{
+    const end = performance.now() + 1200;
+    const id = setInterval(()=>{
+      if (controls.keypoints) {
+        const lS = controls.keypoints.find(k=>k.name==="left_shoulder");
+        const lH = controls.keypoints.find(k=>k.name==="left_hip");
+        if (lS&&lH) crouchSamples.push(Math.hypot(lS.x-lH.x, lS.y-lH.y));
+      }
+      if (performance.now()>end){ clearInterval(id); res(); }
+    }, 50);
+  });
+  if (tallSamples.length && crouchSamples.length) {
+    calib.torsoTall = tallSamples.sort((a,b)=>a-b)[Math.floor(tallSamples.length*0.8)];
+    calib.torsoCrouch = crouchSamples.sort((a,b)=>a-b)[Math.floor(crouchSamples.length*0.2)];
+    calib.shoulderTiltNeutral = tiltSamples.reduce((a,b)=>a+b,0)/Math.max(1,tiltSamples.length);
+    calibrated = true;
+  } else {
+    throw new Error("Not enough samples");
+  }
+}

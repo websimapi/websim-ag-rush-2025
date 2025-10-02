@@ -21,6 +21,18 @@ export function buildWorld(scene) {
   };
   addBillboard("AG RUSH // 2025", new THREE.Vector3(0, 50, -100));
   addBillboard("Boost Through // Loops", new THREE.Vector3(100, 60, -50));
+  // Start gate
+  const sPos = new THREE.Vector3().copy(points[0] ?? new THREE.Vector3());
+  const makeStart = () => {
+    const pillarGeo = new THREE.BoxGeometry(1,14,1), barGeo = new THREE.BoxGeometry(16,1,1);
+    const mat = new THREE.MeshStandardMaterial({ color: 0x111, emissive: 0x222, metalness:0.4 });
+    const p1 = new THREE.Mesh(pillarGeo, mat), p2 = new THREE.Mesh(pillarGeo, mat), bar = new THREE.Mesh(barGeo, mat);
+    p1.position.copy(sPos).add(new THREE.Vector3(-8,7,0)); p2.position.copy(sPos).add(new THREE.Vector3(8,7,0)); bar.position.copy(sPos).add(new THREE.Vector3(0,14,0));
+    const c = document.createElement('canvas'); c.width=256; c.height=64; const cx=c.getContext('2d'); cx.fillStyle="#000"; cx.fillRect(0,0,256,64); cx.fillStyle="#00e5ff"; cx.font="32px Space Mono"; cx.fillText("START", 80,42);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(10,2.5), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent:true }));
+    sign.position.copy(sPos).add(new THREE.Vector3(0,11.5,0)); sign.rotation.y = Math.PI;
+    group.add(p1,p2,bar,sign);
+  }; makeStart();
 
   // Track path
   const points = [];
@@ -101,4 +113,3 @@ export function nearestOnCurve(curve, pos, samples=200){
   }
   return { t: bestT, point: curve.getPoint(bestT), tangent: curve.getTangent(bestT).normalize() };
 }
-
